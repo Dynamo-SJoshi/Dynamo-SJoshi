@@ -6,7 +6,7 @@
 
 <br/>
 
-**developer. designer.** i build web things and write loops in code, then wait for the drop.
+**developer. designer.** i build things and write loops in code, then wait for the drop.
 
 euphoria is the point. the kick never stops. stay a while.
 
