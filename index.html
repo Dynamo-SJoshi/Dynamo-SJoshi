@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dynamo-SJoshi · 128 BPM</title>
+<style>
+:root{--bg:#F5F5F2;--ink:#0A0A0A;--acid:#C6FF00;--mute:#8A8A85;--line:#0A0A0A}
+@media (prefers-color-scheme:dark){:root{--bg:#0A0A0A;--ink:#F5F5F2;--line:#F5F5F2}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,'Times New Roman',serif}
+main{max-width:760px;margin:0 auto;padding:40px 20px 80px}
+h1{font-weight:400;font-size:clamp(28px,6vw,44px);letter-spacing:.08em;margin:0 0 6px}
+.sub{font-family:'Courier New',Courier,monospace;font-size:14px;color:var(--mute);margin:0 0 32px}
+#enter{display:block;width:100%;padding:22px;font:inherit;font-size:20px;letter-spacing:.1em;background:var(--acid);color:#0A0A0A;border:2px solid var(--line);cursor:pointer}
+#enter:focus-visible,.cell:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.rows{margin:28px 0}
+.row{display:grid;grid-template-columns:64px 1fr;align-items:center;gap:10px;margin-bottom:8px}
+.lab{font-family:'Courier New',Courier,monospace;font-size:13px}
+.cells{display:grid;grid-template-columns:repeat(16,1fr);gap:3px}
+.cell{aspect-ratio:1;border:1.5px solid var(--line);background:transparent;padding:0;cursor:pointer}
+.cell:nth-child(4n+1){margin-left:4px}
+.cell.on{background:var(--ink)}
+.cell.you.on{background:var(--acid)}
+.cell.now{box-shadow:inset 0 0 0 3px var(--acid)}
+.cell.on.now{background:var(--acid);box-shadow:inset 0 0 0 3px var(--ink)}
+.bar{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0 36px}
+button.s{font:inherit;font-family:'Courier New',Courier,monospace;font-size:14px;padding:10px 16px;background:transparent;color:var(--ink);border:1.5px solid var(--line);cursor:pointer}
+h2{font-weight:400;font-size:22px;margin:40px 0 8px}
+.note{font-family:'Courier New',Courier,monospace;font-size:13px;color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Dynamo-SJoshi</h1>
+  <p class="sub">128 bpm. four on the floor. the room is open.</p>
+
+  <button id="enter">enter the room</button>
+
+  <div class="rows" id="rows" aria-label="Step sequencer"></div>
+
+  <div class="bar">
+    <button class="s" id="play">play</button>
+    <button class="s" id="clear">clear</button>
+    <button class="s" id="reset">reset</button>
+  </div>
+
+  <h2>take the beat with you</h2>
+  <button class="s" id="copy">copy strudel code</button>
+  <p class="note">paste it into strudel.cc and press play. sound here starts only after a click; that is the browser's rule, not mine.</p>
+</main>
+
+<script>
+(function(){
+  const BPM=128, STEP=60/BPM/4;
+  const rowsDef=[
+    {id:'kick',label:'kick',steps:[0,4,8,12]},
+    {id:'clap',label:'clap',steps:[4,12]},
+    {id:'hat', label:'hat', steps:[2,6,10,14]},
+    {id:'bass',label:'bass',steps:[2,6,7,10,14]},
+    {id:'you', label:'you', steps:[]}
+  ];
+  const pat={}; rowsDef.forEach(r=>pat[r.id]=Array(16).fill(false));
+  function reset(){rowsDef.forEach(r=>{pat[r.id].fill(false);r.steps.forEach(s=>pat[r.id][s]=true)});
+    const q=parseInt(new URLSearchParams(location.search).get('step'),10);
+    if(q>=1&&q<=16) pat.you[q-1]=true; render();}
+  const rowsEl=document.getElementById('rows'); const cells={};
+  function render(){
+    rowsEl.innerHTML='';
+    rowsDef.forEach(r=>{
+      const row=document.createElement('div'); row.className='row';
+      const lab=document.createElement('div'); lab.className='lab'; lab.textContent=r.label;
+      const wrap=document.createElement('div'); wrap.className='cells';
+      cells[r.id]=[];
+      for(let i=0;i<16;i++){
+        const b=document.createElement('button'); b.type='button';
+        b.className='cell'+(r.id==='you'?' you':'')+(pat[r.id][i]?' on':'');
+        b.setAttribute('aria-label',r.label+' step '+(i+1)); b.setAttribute('aria-pressed',pat[r.id][i]);
+        b.onclick=()=>{pat[r.id][i]=!pat[r.id][i];b.classList.toggle('on',pat[r.id][i]);b.setAttribute('aria-pressed',pat[r.id][i]);codeOut();};
+        wrap.appendChild(b); cells[r.id].push(b);
+      }
+      row.append(lab,wrap); rowsEl.appendChild(row);
+    });
+    codeOut();
+  }
+
+  /* ---------- audio ---------- */
+  let ctx,noise,master,playing=false,step=0,next=0,timer=null,queue=[];
+  function init(){
+    if(ctx) return;
+    ctx=new (window.AudioContext||window.webkitAudioContext)();
+    master=ctx.createGain(); master.gain.value=.8; master.connect(ctx.destination);
+    const len=ctx.sampleRate; noise=ctx.createBuffer(1,len,ctx.sampleRate);
+    const d=noise.getChannelData(0); for(let i=0;i<len;i++) d[i]=Math.random()*2-1;
+  }
+  function kick(t){const o=ctx.createOscillator(),g=ctx.createGain();
+    o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);
+    g.gain.setValueAtTime(1,t);g.gain.exponentialRampToValueAtTime(.001,t+.4);
+    o.connect(g).connect(master);o.start(t);o.stop(t+.42);}
+  function hat(t){const s=ctx.createBufferSource();s.buffer=noise;
+    const f=ctx.createBiquadFilter();f.type='highpass';f.frequency.value=7500;
+    const g=ctx.createGain();g.gain.setValueAtTime(.22,t);g.gain.exponentialRampToValueAtTime(.001,t+.07);
+    s.connect(f).connect(g).connect(master);s.start(t);s.stop(t+.09);}
+  function clap(t){[0,.012,.024].forEach((d,i)=>{const s=ctx.createBufferSource();s.buffer=noise;
+    const f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=1600;f.Q.value=.9;
+    const g=ctx.createGain();const l=i===2?.16:.02;
+    g.gain.setValueAtTime(.5,t+d);g.gain.exponentialRampToValueAtTime(.001,t+d+l);
+    s.connect(f).connect(g).connect(master);s.start(t+d);s.stop(t+d+l+.02);});}
+  function bass(t,freq){const o=ctx.createOscillator();o.type='sawtooth';o.frequency.value=freq;
+    const f=ctx.createBiquadFilter();f.type='lowpass';f.Q.value=8;
+    f.frequency.setValueAtTime(900,t);f.frequency.exponentialRampToValueAtTime(140,t+.16);
+    const g=ctx.createGain();g.gain.setValueAtTime(.35,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);
+    o.connect(f).connect(g).connect(master);o.start(t);o.stop(t+.22);}
+  function you(t){const o=ctx.createOscillator();o.type='square';o.frequency.value=880;
+    const g=ctx.createGain();g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);
+    o.connect(g).connect(master);o.start(t);o.stop(t+.14);}
+  function hit(i,t){
+    if(pat.kick[i])kick(t); if(pat.clap[i])clap(t); if(pat.hat[i])hat(t);
+    if(pat.bass[i])bass(t,i%8===7?65.41:55); if(pat.you[i])you(t);
+  }
+  function sched(){while(next<ctx.currentTime+.12){hit(step,next);queue.push({step,t:next});step=(step+1)%16;next+=STEP;}}
+  function draw(){
+    while(queue.length&&queue[0].t<=ctx.currentTime){const q=queue.shift();
+      rowsDef.forEach(r=>{cells[r.id].forEach((c,i)=>c.classList.toggle('now',i===q.step));});}
+    if(playing) requestAnimationFrame(draw);
+  }
+  function start(){init();ctx.resume();if(playing)return;playing=true;step=0;next=ctx.currentTime+.06;
+    timer=setInterval(sched,25);requestAnimationFrame(draw);play.textContent='stop';}
+  function stop(){playing=false;clearInterval(timer);queue=[];
+    rowsDef.forEach(r=>cells[r.id].forEach(c=>c.classList.remove('now')));play.textContent='play';}
+
+  const play=document.getElementById('play');
+  document.getElementById('enter').onclick=function(){start();this.style.display='none';};
+  play.onclick=()=>playing?stop():start();
+  document.getElementById('clear').onclick=()=>{rowsDef.forEach(r=>pat[r.id].fill(false));render();};
+  document.getElementById('reset').onclick=reset;
+
+  /* ---------- strudel export ---------- */
+  function mini(arr,sound){return arr.map(v=>v?sound:'~').join(' ');}
+  let currentCode='';
+  function codeOut(){
+    const parts=[
+      's("'+mini(pat.kick,'bd')+'").bank("RolandTR909")',
+      's("'+mini(pat.clap,'cp')+'").bank("RolandTR909")',
+      's("'+mini(pat.hat,'hh')+'").bank("RolandTR909")',
+      'note("'+pat.bass.map((v,i)=>v?(i%8===7?'c2':'a1'):'~').join(' ')+'").s("sawtooth").lpf(400).gain(.7)'
+    ];
+    if(pat.you.some(Boolean)) parts.push('note("'+pat.you.map(v=>v?'a5':'~').join(' ')+'").s("square").gain(.3)');
+    const code='setcps(128/60/4)\nstack(\n  '+parts.join(',\n  ')+'\n)';
+    currentCode=code;
+  }
+  document.getElementById('copy').onclick=function(){
+    const btn=this, done=()=>{btn.textContent='copied';setTimeout(()=>btn.textContent='copy strudel code',1400)};
+    const fallback=()=>{const t=document.createElement('textarea');t.value=currentCode;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{document.execCommand('copy');done()}catch(e){}document.body.removeChild(t)};
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(currentCode).then(done).catch(fallback)}else{fallback()}
+  };
+  reset();
+})();
+</script>
+</body>
+</html>
