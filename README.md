@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/hero.svg" alt="Dynamo-SJoshi. 128 BPM." width="100%"/>
+<img src="hero.svg" alt="Dynamo-SJoshi. 128 BPM." width="100%"/>
 
 </div>
 
