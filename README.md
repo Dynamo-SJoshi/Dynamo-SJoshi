@@ -1,23 +1,29 @@
 <div align="center">
 
-<img src="hero.svg" alt="Dynamo-SJoshi" width="100%"/>
+<img src="hero.svg" alt="Dynamo-SJoshi. 128 BPM." width="100%"/>
 
 </div>
 
 <br/>
 
-**developer. designer.** i build web things: a security tool called SafeGate, loops, newsletters, odd interfaces.
+**developer. designer.** i build web things and write loops in code, then wait for the drop.
 
-the light is on. the door is open. stay a while.
-
-<br/>
-
-one thing is written in a language only the happy can read:
-
-```
-eW91IGZvdW5kIHRoZSBkb29yLiBvcGVuIGFuIGlzc3VlIGFuZCBzYXkgaGku
-```
+euphoria is the point. the kick never stops. stay a while.
 
 <br/>
 
-<img src="marquee.svg" alt="Everyone is happy." width="100%"/>
+the kick says:
+
+```
+x...x...x...x...
+```
+
+and under the kick, a message only the happy can read:
+
+```
+eW91IGZvdW5kIHRoZSBkcm9wLiBvcGVuIGFuIGlzc3VlIGFuZCBzYXkgaGku
+```
+
+<br/>
+
+<img src="marquee.svg" alt="128 BPM, four on the floor, everyone is happy." width="100%"/>
