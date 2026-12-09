@@ -26,8 +26,6 @@ eW91IGZvdW5kIHRoZSBkcm9wLiBvcGVuIGFuIGlzc3VlIGFuZCBzYXkgaGku
 
 <br/>
 
-<img src="marquee.svg" alt="128 BPM, four on the floor, everyone is happy." width="100%"/>
-
 <br/>
 
 <div align="center">
