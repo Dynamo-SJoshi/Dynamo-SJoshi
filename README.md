@@ -8,7 +8,7 @@
 
 **developer. producer.** i build things and write loops in code, then wait for the drop.
 
-euphoria is the point. the kick never stops. stay a while.
+euphoria is the point. the kick never stops.
 
 <br/>
 
